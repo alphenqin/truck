@@ -151,22 +151,15 @@ mysql -u root -p cms < "D:\backup\cms.sql"
 
 业务规则：同一资产编码在不同资产类型下允许重复（如 Dolly车 和 双层平板车 都可以有编号 001），只有"同编码 + 同类型"才算重复。
 
-**1. 改数据库**（在 Win10 的 cmd 中执行，先备份数据）：
+部署新版后端和前端。后端启动时自动将旧的 `uniq_asset_code` 唯一索引升级为 `(asset_code, asset_type)` 联合唯一索引。旧库首次升级时，后端数据库账号需要 `ALTER` 权限。
+
+启动后在 Win10 的 cmd 中检查索引。`uniq_asset_code_type` 应显示 `asset_code` 和 `asset_type` 两列，`uniq_asset_code` 应已移除。
 
 ```bat
-mysql -u root -p cms -e "ALTER TABLE asset DROP INDEX uniq_asset_code, ADD UNIQUE KEY uniq_asset_code_type (asset_code, asset_type);"
+mysql -u root -p cms -e "SHOW INDEX FROM asset;"
 ```
 
-说明：
-- 原索引 `uniq_asset_code` 只按 `asset_code` 判重；新索引 `uniq_asset_code_type` 按 `(asset_code, asset_type)` 判重。
-- 若 `asset` 表已存在"同编码同类型"的重复数据，ALTER 会失败，先清理重复数据再执行。
-- 验证索引：
-
-```bat
-mysql -u root -p cms -e "SHOW INDEX FROM asset WHERE Key_name = 'uniq_asset_code_type';"
-```
-
-**2. 换应用版本**：部署包含本次修改的后端（新增/编辑资产、资产绑定、Excel 导入均按"编码 + 类型"判重）和前端（资产绑定页面及导入模板增加"资产类型"字段），重新按第二章打包部署。
+资产绑定和 Excel 导入遇到跨类型的同编号资产时，需填写资产类型来确定具体资产。
 
 ## 九、常见问题
 

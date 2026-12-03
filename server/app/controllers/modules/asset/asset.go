@@ -789,26 +789,23 @@ func importAssetBindRow(tx *gorm.DB, assetCode, tagCode, storeName, typeName str
 		}
 	}
 
-	var assetId int64
-	assetQuery := tx.Table("asset").Select("asset_id").Where("asset_code = ?", assetCode)
+	var assetIds []int64
+	assetQuery := tx.Table("asset").Where("asset_code = ?", assetCode)
 	if assetTypeId > 0 {
 		assetQuery = assetQuery.Where("asset_type = ?", assetTypeId)
 	}
-	if err := assetQuery.Scan(&assetId).Error; err != nil {
+	if err := assetQuery.Limit(2).Pluck("asset_id", &assetIds).Error; err != nil {
 		return errors.New("查询资产失败")
+	}
+	if len(assetIds) > 1 {
+		return errors.New("该资产编码存在于多个类型下，模板中请补充资产类型")
+	}
+	var assetId int64
+	if len(assetIds) == 1 {
+		assetId = assetIds[0]
 	}
 	now := time.Now()
 	if assetId == 0 {
-		// 未指定类型时，若同编号已存在于多个类型下，不能确定归属，报错提示
-		if assetTypeId == 0 {
-			var dupCount int64
-			if err := tx.Table("asset").Where("asset_code = ?", assetCode).Count(&dupCount).Error; err != nil {
-				return errors.New("查询资产失败")
-			}
-			if dupCount > 0 {
-				return errors.New("该资产编码存在于多个类型下，模板中请补充资产类型")
-			}
-		}
 		insert := map[string]interface{}{
 			"asset_code": assetCode,
 			"status":     1,

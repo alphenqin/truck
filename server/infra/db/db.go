@@ -55,6 +55,9 @@ func InitDB() error {
 	}
 
 	utils.Log.Info("GORM 数据库连接成功")
+	if err := ensureAssetCodeTypeIndex(GormDB); err != nil {
+		return fmt.Errorf("升级资产编号唯一索引失败: %w", err)
+	}
 	if err := ensureGroupInfoMenu(GormDB); err != nil {
 		return fmt.Errorf("初始化班组信息菜单失败: %w", err)
 	}
